@@ -1,261 +1,155 @@
-import { useState, useEffect, useRef } from 'react';
-import { HashRouter as Router, Routes, Route, useLocation, Navigate, useNavigate } from 'react-router-dom';
-import toast, { Toaster, useToasterStore } from 'react-hot-toast';
-import { ThemeProvider } from './context/ThemeContext';
-import { AudioProvider, useAudio } from './context/AudioContext';
-import { SearchProvider } from './context/SearchContext';
-import { AuthProvider, useAuth } from './context/AuthContext';
-import { OfflineProvider } from './context/OfflineContext';
-import { LikesProvider } from './context/LikesContext';
-import { MessageProvider } from './context/MessageContext';
-import { SocialProvider } from './context/SocialContext';
-import ShareTrackModal from './components/social/ShareTrackModal';
+import { motion } from 'motion/react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
+import { SettingsProvider } from './state/settings';
+import { AuthProvider, useAuth } from './state/auth';
+import { LibraryProvider } from './state/library';
+import { PlayerProvider, usePlayer } from './state/player';
+import { SocialProvider } from './state/social';
+import { UIProvider } from './state/ui';
+import GlassSidebar from './components/shell/GlassSidebar';
+import MobileDock from './components/shell/MobileDock';
+import MiniPlayer from './components/shell/MiniPlayer';
+import { useCoverColor } from './components/player/hooks';
+import { useSettings } from './state/settings';
+import Welcome from './pages/Welcome';
+import { CursorLens, LiquidFilter, PointerHalo, VinylScroll } from './components/ui/fx';
+import Home from './pages/Home';
+import NowPlaying from './pages/NowPlaying';
 
-import Sidebar from './components/layout/Sidebar';
-import BottomNav from './components/layout/BottomNav';
-import Header from './components/layout/Header';
-import MiniPlayer from './components/player/MiniPlayer';
-import YouTubeIframe from './components/player/YouTubeIframe';
+const Search = lazy(() => import('./pages/Search'));
+const Explore = lazy(() => import('./pages/Explore'));
+const Genre = lazy(() => import('./pages/Genre'));
+const Artist = lazy(() => import('./pages/Artist'));
+const Album = lazy(() => import('./pages/Album'));
+const Playlist = lazy(() => import('./pages/Playlist'));
+const Library = lazy(() => import('./pages/Library'));
+const Profile = lazy(() => import('./pages/Profile'));
+const UserPage = lazy(() => import('./pages/UserPage'));
+const Friends = lazy(() => import('./pages/Friends'));
+const Messages = lazy(() => import('./pages/Messages'));
+const Settings = lazy(() => import('./pages/Settings'));
 
-import HomePage from './pages/HomePage';
-import SearchPage from './pages/SearchPage';
-import ArtistPage from './pages/ArtistPage';
-import LibraryPage from './pages/LibraryPage';
-import SettingsPage from './pages/SettingsPage';
-import ProfilePage from './pages/ProfilePage';
-import VinylPlayer from './components/player/VinylPlayer';
-import LandingPage from './pages/LandingPage';
-import PresentationPage from './pages/PresentationPage';
-import NotFoundPage from './pages/NotFoundPage';
-import OfflineNotice from './components/common/OfflineNotice';
-import OfflineSyncBar from './components/common/OfflineSyncBar';
-import ContextBanner from './components/common/ContextBanner';
-import MessageLogic from './components/common/MessageLogic';
-import { MOCK_VINYLS } from './data/mockVinyls';
+export default function App() {
+  return (
+    <HashRouter>
+      <SettingsProvider>
+        <AuthProvider>
+          <LibraryProvider>
+            <PlayerProvider>
+              <SocialProvider>
+                <UIProvider>
+                  <LiquidFilter />
+                  <Gate />
+                  <CursorLens />
+                  <Toaster
+                    position="top-center"
+                    toastOptions={{
+                      duration: 2600,
+                      className: '!glass-strong !rounded-2xl !text-sm !font-medium',
+                      style: { background: 'var(--glass-strong)', color: 'var(--ink)', backdropFilter: 'blur(30px)', border: '1px solid var(--glass-border)' },
+                    }}
+                  />
+                </UIProvider>
+              </SocialProvider>
+            </PlayerProvider>
+          </LibraryProvider>
+        </AuthProvider>
+      </SettingsProvider>
+    </HashRouter>
+  );
+}
 
-function AppContent() {
-  const { user, loading, signInAsGuest } = useAuth();
-  const { currentTrack, setQueueAndPlay, play, resetPlayer } = useAudio();
-  const location = useLocation();
+function Gate() {
+  const { loading, me } = useAuth();
+  if (loading)
+    return (
+      <div className="grid h-dvh place-items-center">
+        <div className="ambient" />
+        <div className="relative h-10 w-10 animate-spin rounded-full border-2 border-[var(--line)] border-t-accent" />
+      </div>
+    );
+  if (!me) return <Welcome />;
+  return <Shell />;
+}
+
+function Shell() {
+  const { current, toggle, next, prev, seek } = usePlayer();
+  const { ambient } = useSettings();
+  useCoverColor(current?.cover, ambient);
+  const loc = useLocation();
   const navigate = useNavigate();
-  const [showLoginOnWeb, setShowLoginOnWeb] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const prevUserRef = useRef(user);
-  const prevUserIdRef = useRef(user?.id || (user?.is_guest ? 'guest' : null));
-
-  // Reset audio playback whenever user switches account or logs in/out
-  useEffect(() => {
-    const currentUserId = user?.id || (user?.is_guest ? 'guest' : null);
-    const prevUserId = prevUserIdRef.current;
-    if (prevUserId !== undefined && prevUserId !== currentUserId) {
-      console.log('[App] User session changed from', prevUserId, 'to', currentUserId, '- Resetting player');
-      resetPlayer();
-    }
-    prevUserIdRef.current = currentUserId;
-  }, [user, resetPlayer]);
+  const mainRef = useRef(null);
+  const onNow = loc.pathname === '/now';
 
   useEffect(() => {
-    if (user) {
-      setShowLoginOnWeb(false);
-      if (!prevUserRef.current) {
-        navigate('/');
-      }
-    }
-    prevUserRef.current = user;
-  }, [user, navigate]);
+    mainRef.current?.scrollTo(0, 0);
+  }, [loc.pathname]);
 
-  // Close mobile drawer on route changes
+  // Raccourcis clavier
   useEffect(() => {
-    setMobileMenuOpen(false);
-  }, [location.pathname]);
-
-  // Handler for entering guest mode with mock vinyls preload
-  const handleEnterGuestMode = () => {
-    signInAsGuest();
-    
-    // Delayed welcome toast to avoid collision with system messages
-    setTimeout(() => {
-      toast.success("Bienvenue ! Mode Invité & Démo activé.", {
-        icon: '✨',
-        duration: 4000
-      });
-    }, 2000);
-
-    // If no track is playing yet, pre-load mock vinyls queue so the turntable is ready to spin immediately
-    if (!currentTrack && MOCK_VINYLS && MOCK_VINYLS.length > 0) {
-      setTimeout(() => {
-        setQueueAndPlay(MOCK_VINYLS, 0);
-      }, 200);
-    }
-  };
-
-  // Auto-detection of Native Platform Target (Electron / Capacitor)
-  const isNativeApp = import.meta.env.VITE_IS_APP === 'true' || 
-                      !!window.ipcRenderer || 
-                      !!window.Capacitor || 
-                      !!window.android || 
-                      (window.process && window.process.versions && !!window.process.versions.electron);
-
-  if (loading) return <div className="h-dvh flex items-center justify-center bg-[#0d0c0b] text-[#e6dfd5]">Chargement...</div>;
-  if (!user) {
-    if (isNativeApp || showLoginOnWeb) {
-      return (
-        <>
-          <OfflineNotice />
-          <LandingPage 
-            onLoginSuccess={() => {
-              setShowLoginOnWeb(false);
-              navigate('/');
-            }}
-            onBackToPresentation={!isNativeApp ? () => setShowLoginOnWeb(false) : null} 
-          />
-        </>
-      );
-    } else {
-      return (
-        <>
-          <OfflineNotice />
-          <PresentationPage 
-            onEnterWebPlayer={() => setShowLoginOnWeb(true)} 
-            onOpenLogin={() => setShowLoginOnWeb(true)} 
-            onEnterAsGuest={handleEnterGuestMode} 
-          />
-        </>
-      );
-    }
-  }
-
-  const hasActiveTrack = !!currentTrack && location.pathname !== '/player';
-  const paddingBottomClass = hasActiveTrack 
-    ? "pb-44 md:pb-24" 
-    : "pb-24 md:pb-6";
+    const k = (e) => {
+      if (e.target.closest('input, textarea, [contenteditable]')) return;
+      if (e.code === 'Space') (e.preventDefault(), toggle());
+      else if (e.key === '/') (e.preventDefault(), navigate('/search'));
+      else if (e.shiftKey && e.key === 'ArrowRight') next();
+      else if (e.shiftKey && e.key === 'ArrowLeft') prev();
+      else if (e.key === 'n') navigate('/now');
+    };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [toggle, next, prev, seek, navigate]);
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-[var(--color-canvas)] text-[var(--color-charcoal)] font-sans flex-col">
-      <MessageLogic />
-      <ContextBanner />
-      <OfflineNotice />
-      <OfflineSyncBar />
-      <div className="flex flex-1 w-full overflow-hidden relative">
-        {/* Moteur YouTube Iframe Player Unique et Permanent */}
-        <YouTubeIframe />
-
-        {/* Sidebar (Desktop Fixed & Mobile Drawer) */}
-        <Sidebar isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
-
-        {/* Main Content Area - with desktop left offset for 260px fixed sidebar */}
-        <div className="flex flex-1 flex-col relative w-full h-full max-w-full md:pl-[260px]">
-          {/* Global Header */}
-          <Header onOpenMobileMenu={() => setMobileMenuOpen(true)} />
-
-          {/* Main Content Area with Dynamic Padding Bottom */}
-          <main className={`flex-1 overflow-y-auto overflow-x-hidden safe-top safe-bottom ${paddingBottomClass}`}>
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/player" element={<VinylPlayer />} />
-              <Route path="/search" element={<SearchPage />} />
-              <Route path="/artist/:artistName" element={<ArtistPage />} />
-              <Route path="/library" element={<LibraryPage />} />
-              <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/accueil" element={<Navigate to="/" replace />} />
-              <Route path="/acceuil" element={<Navigate to="/" replace />} />
-              <Route path="/dashboard" element={<Navigate to="/" replace />} />
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
-          </main>
-
-          {/* Mini Player */}
-          <div className="absolute bottom-0 left-0 right-0 z-40 md:left-[260px] transition-all duration-300 transform translate-y-[calc(-100%-var(--safe-bottom))] md:translate-y-0">
-            <MiniPlayer />
-          </div>
-
-          {/* Mobile Bottom Navigation */}
-          <div className="md:hidden z-50">
-            <BottomNav />
+    <div className="relative flex h-dvh overflow-hidden">
+      <div className="ambient" />
+      <PointerHalo />
+      <GlassSidebar />
+      <div className="relative z-10 min-w-0 flex-1">
+      <main ref={mainRef} className="scroll-area h-full overflow-y-auto overflow-x-hidden">
+        <div className={`mx-auto w-full max-w-[1500px] px-4 pt-safe md:px-8 ${current && !onNow ? 'pb-44 md:pb-32' : 'pb-28 md:pb-10'}`}>
+          <div className="pt-4 md:pt-8">
+            <Suspense fallback={<div className="skeleton h-40 rounded-3xl" />}>
+              <motion.div key={loc.pathname} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}>
+              <Routes location={loc}>
+                <Route path="/" element={<Home />} />
+                <Route path="/now" element={<NowPlaying />} />
+                <Route path="/search" element={<Search />} />
+                <Route path="/explore" element={<Explore />} />
+                <Route path="/genre/:id" element={<Genre />} />
+                <Route path="/artist/:id" element={<Artist />} />
+                <Route path="/album/:id" element={<Album />} />
+                <Route path="/playlist/:id" element={<Playlist />} />
+                <Route path="/library" element={<Library />} />
+                <Route path="/library/:tab" element={<Library />} />
+                <Route path="/me" element={<Profile />} />
+                <Route path="/u/:id" element={<UserPage />} />
+                <Route path="/friends" element={<Friends />} />
+                <Route path="/messages" element={<Messages />} />
+                <Route path="/messages/:id" element={<Messages />} />
+                <Route path="/settings" element={<Settings />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+              </motion.div>
+            </Suspense>
           </div>
         </div>
+      </main>
+
+      {/* vinyle indicateur de défilement (touche du portfolio) */}
+      {!onNow && (
+        <div className="hidden md:block">
+          <VinylScroll scroller={mainRef} watch={loc.pathname} className={current ? 'bottom-32' : 'bottom-6'} />
+        </div>
+      )}
+
+      {/* Couche flottante bas d'écran : mini-lecteur + dock mobile */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-50 flex flex-col gap-2 px-3 pb-[max(12px,env(safe-area-inset-bottom))] md:px-8 md:pb-4">
+        {!onNow && <MiniPlayer />}
+        <MobileDock />
+      </div>
       </div>
     </div>
   );
 }
-
-function AppProvidersWithAuth({ children }) {
-  return (
-    <AudioProvider>
-      <SearchProvider>
-        <SocialProvider>
-          <OfflineProvider>
-            <LikesProvider>
-              <MessageProvider>
-                {children}
-              </MessageProvider>
-            </LikesProvider>
-          </OfflineProvider>
-        </SocialProvider>
-      </SearchProvider>
-    </AudioProvider>
-  );
-}
-
-// Toaster Management to limit visible toasts on mobile
-function ToastManager() {
-  const { toasts } = useToasterStore();
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-
-  useEffect(() => {
-    if (!isMobile) return;
-    
-    // Limit to 1 active toast at a time on mobile
-    toasts
-      .filter((t) => t.visible)
-      .filter((_, i) => i >= 1)
-      .forEach((t) => toast.dismiss(t.id));
-  }, [toasts, isMobile]);
-
-  return null;
-}
-
-function App() {
-  return (
-    <AuthProvider>
-      <ThemeProvider>
-        <AppProvidersWithAuth>
-          <ToastManager />
-          <Toaster 
-            position="top-center" 
-            containerStyle={{
-              top: 'calc(env(safe-area-inset-top) + 20px)',
-              bottom: 'calc(env(safe-area-inset-bottom) + 80px)',
-              zIndex: 99999
-            }}
-            toastOptions={{
-              duration: 3000,
-              style: {
-                background: '#1c1815',
-                color: '#e6dfd5',
-                borderRadius: '12px',
-                border: '1px solid #302116',
-                boxShadow: '0 8px 30px rgba(0,0,0,0.5)',
-                fontSize: '14px',
-                maxWidth: '90vw'
-              },
-              success: {
-                iconTheme: {
-                  primary: '#c29e5a',
-                  secondary: '#1c1815',
-                },
-              },
-            }} 
-          />
-          <ShareTrackModal />
-          <Router>
-            <AppContent />
-          </Router>
-        </AppProvidersWithAuth>
-      </ThemeProvider>
-    </AuthProvider>
-  );
-}
-
-export default App;
