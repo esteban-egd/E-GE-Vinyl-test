@@ -1,18 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Même famille que le portfolio (monogramme « E ») et Studio Nara (« N ») : squircle
+       obsidienne, liseré tricolore, formes pleines aux bouts arrondis, trois nœuds lumineux.
+       Monogramme : un disque (anneau épais) et son bras. -->
   <defs>
-    <radialGradient id="g" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#1b1d20"/><stop offset="1" stop-color="#050607"/>
+    <linearGradient id="vGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06b6d4" />
+      <stop offset="50%" stop-color="#d946ef" />
+      <stop offset="100%" stop-color="#10b981" />
+    </linearGradient>
+    <linearGradient id="vSpine" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#22d3ee" />
+      <stop offset="50%" stop-color="#e879f9" />
+      <stop offset="100%" stop-color="#34d399" />
+    </linearGradient>
+    <linearGradient id="vBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.85" />
+      <stop offset="50%" stop-color="#e879f9" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0.85" />
+    </linearGradient>
+    <radialGradient id="vGlow" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.32" />
+      <stop offset="60%" stop-color="#d946ef" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#07080c" stop-opacity="0" />
     </radialGradient>
+    <filter id="vSoft" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="1.4" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
   </defs>
-  <rect width="512" height="512" rx="112" fill="#050607"/>
-  <circle cx="256" cy="256" r="196" fill="url(#g)"/>
-  <g fill="none" stroke="#ffffff" stroke-opacity=".07" stroke-width="3">
-    <circle cx="256" cy="256" r="170"/><circle cx="256" cy="256" r="150"/><circle cx="256" cy="256" r="130"/><circle cx="256" cy="256" r="110"/>
+
+  <!-- Base obsidienne en squircle -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#07080c" />
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#vGlow)" />
+  <rect x="2.5" y="2.5" width="59" height="59" rx="15.5" fill="none" stroke="url(#vBorder)" stroke-width="1.5" />
+
+  <!-- Disque : anneau épais au dégradé de la marque, étiquette lumineuse -->
+  <circle cx="27" cy="35" r="13" fill="none" stroke="url(#vSpine)" stroke-width="7" />
+  <g fill="none" stroke="#07080c" stroke-opacity="0.55" stroke-width="0.8">
+    <circle cx="27" cy="35" r="11.6" />
+    <circle cx="27" cy="35" r="14.2" />
   </g>
-  <circle cx="256" cy="256" r="74" fill="#22e584"/>
-  <g fill="#050607">
-    <rect x="216" y="236" width="10" height="40" rx="5"/><rect x="233" y="222" width="10" height="68" rx="5"/>
-    <rect x="251" y="210" width="10" height="92" rx="5"/><rect x="269" y="226" width="10" height="60" rx="5"/>
-    <rect x="286" y="240" width="10" height="32" rx="5"/>
-  </g>
+  <circle cx="27" cy="35" r="4.6" fill="url(#vGrad)" filter="url(#vSoft)" />
+
+  <!-- Bras : un montant et une cellule pleins, détourés pour se détacher du disque -->
+  <path d="M46 17.5 V32 L39.5 40.5" fill="none" stroke="#07080c" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M46 17.5 V32" fill="none" stroke="#22d3ee" stroke-width="7" stroke-linecap="round" />
+  <path d="M46 32 L39.5 40.5" fill="none" stroke="#34d399" stroke-width="7" stroke-linecap="round" />
+
+  <!-- Trois nœuds lumineux : pivot, axe, diamant -->
+  <circle cx="46" cy="17.5" r="2.1" fill="#ecfeff" />
+  <circle cx="27" cy="35" r="2.1" fill="#fdf4ff" filter="url(#vSoft)" />
+  <circle cx="39.5" cy="40.5" r="2.1" fill="#ecfdf5" />
 </svg>

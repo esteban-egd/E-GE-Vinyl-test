@@ -1,5 +1,5 @@
 // Service worker minimal : coquille de l'app en cache, réseau d'abord.
-const CACHE = 'egev-shell-v2';
+const CACHE = 'egev-shell-v3';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './icon.svg', './manifest.json'])));
   self.skipWaiting();
