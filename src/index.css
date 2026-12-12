@@ -523,3 +523,81 @@ input[type='range'].slider:hover::-webkit-slider-runnable-track {
   opacity: var(--go, 0);
   transition: opacity 0.5s ease;
 }
+
+/* ---------- Mobile plein écran (Safari) ---------- */
+html {
+  background: var(--bg);
+}
+/* voile sous la barre d'état : le contenu défile dessous sans gêner l'heure ni la batterie */
+.status-veil {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 40;
+  height: calc(env(safe-area-inset-top) + 10px);
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgb(var(--bg-rgb, 5 6 7) / 0.85), rgb(var(--bg-rgb, 5 6 7) / 0));
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+[data-theme='light'] .status-veil {
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0.8), rgb(255 255 255 / 0));
+}
+@media (max-width: 767px) {
+  html,
+  body,
+  #root {
+    height: auto;
+    min-height: 100%;
+  }
+}
+
+/* ---------- Dock mobile en verre liquide ---------- */
+.dock {
+  position: relative;
+  isolation: isolate;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.06);
+  -webkit-backdrop-filter: blur(18px) saturate(1.8);
+  backdrop-filter: blur(18px) saturate(1.8);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    inset 0 -1px 0 rgb(255 255 255 / 0.05),
+    inset 0 0 0 1px rgb(255 255 255 / 0.08),
+    0 14px 34px -14px rgb(0 0 0 / 0.7);
+}
+.dock::before {
+  /* reflet spéculaire en haut, comme une goutte */
+  content: '';
+  position: absolute;
+  inset: 1px 12% auto;
+  height: 45%;
+  border-radius: 999px;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0.14), transparent);
+  pointer-events: none;
+  z-index: -1;
+}
+[data-theme='light'] .dock {
+  background: rgb(255 255 255 / 0.55);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    inset 0 0 0 1px rgb(0 0 0 / 0.05),
+    0 14px 34px -16px rgb(20 30 40 / 0.35);
+}
+.dock-blob {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    0 6px 16px -6px rgb(0 0 0 / 0.5);
+  -webkit-backdrop-filter: blur(4px) saturate(2);
+  backdrop-filter: blur(4px) saturate(2);
+}
+[data-theme='light'] .dock-blob {
+  background: rgb(0 0 0 / 0.06);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 0 0 1px rgb(0 0 0 / 0.05);
+}

@@ -108,12 +108,14 @@ const TILT = 16; // inclinaison du plateau (degrés) : l'avant paraît relevé
 const pct = (v) => `${v}%`;
 const box = (cx, cy, r) => ({ left: pct(cx - r), top: pct(cy - r), width: pct(r * 2), height: pct(r * 2) });
 
-export default function Turntable({ color = [34, 229, 132], className = '' }) {
+// bare : juste le disque et le bras, sans socle ni commandes (vue téléphone)
+export default function Turntable({ color = [34, 229, 132], className = '', bare = false }) {
   const { current, isPlaying, isLoading, cueing, registerNeedle, toggle, seek, pause, resume, volume, muted } = usePlayer();
   const { time, duration } = usePlayerTime();
   const { rpm, vinylStyle, plinth = 'glass', set, needleSound } = useSettings();
 
   const rootRef = useRef(null);
+  const tilt = bare ? 0 : TILT;
   const wrapRef = useRef(null);
   // reflet qui suit la souris sur le socle (variables CSS, sans re-rendu)
   const fx = useFx();
@@ -292,7 +294,7 @@ export default function Turntable({ color = [34, 229, 132], className = '' }) {
     const W = rc.width;
     const H = rc.height;
     const d = parseFloat(getComputedStyle(w).perspective) * (W / w.offsetWidth) || 1e9;
-    const t = (TILT * Math.PI) / 180;
+    const t = (tilt * Math.PI) / 180;
     const sx = e.clientX - (rc.left + W / 2);
     const sy = e.clientY - (rc.top + H / 2);
     const yo = (d * (sy - H / 2)) / (d * Math.cos(t) + sy * Math.sin(t));
@@ -337,6 +339,8 @@ export default function Turntable({ color = [34, 229, 132], className = '' }) {
 
   return (
     <div ref={wrapRef} onPointerMove={onGlare} onPointerLeave={offGlare} className={cx('relative aspect-square w-full select-none touch-none', className)} style={{ perspective: persp ? `${persp}px` : undefined, containerType: 'inline-size' }}>
+      {!bare && (
+      <>
       {/* ombre au sol */}
       <div className="pointer-events-none absolute inset-x-[6%] -bottom-[5%] h-[10%] rounded-[50%] bg-black/55 blur-[3cqw]" />
       {/* pieds avant */}
@@ -352,7 +356,11 @@ export default function Turntable({ color = [34, 229, 132], className = '' }) {
         className="absolute inset-x-[0.6%] bottom-[-3.4cqw] h-[11cqw] rounded-b-[9cqw]"
         style={{ background: P_.edge, boxShadow: 'inset 0 -0.3cqw 0.6cqw rgb(0 0 0 / .5), inset 0 0.2cqw 0 rgb(255 255 255 / .06)' }}
       />
-    <div ref={rootRef} className="absolute inset-0" style={{ transform: `rotateX(${TILT}deg)`, transformOrigin: '50% 100%' }}>
+      </>
+      )}
+    <div ref={rootRef} className="absolute inset-0" style={{ transform: bare ? 'translateX(4%)' : `rotateX(${TILT}deg)`, transformOrigin: '50% 100%' }}>
+      {!bare && (
+      <>
       {/* Socle */}
       <div className={cx('absolute inset-0 rounded-[9%]', P_.className)} style={P_.style} />
       {fx && <div aria-hidden className="tt-glare pointer-events-none absolute inset-0 rounded-[9%]" />}
@@ -411,6 +419,10 @@ export default function Turntable({ color = [34, 229, 132], className = '' }) {
         />
       </div>
 
+      </>
+      )}
+      {!bare && (
+      <>
       {/* Plateau (alu + bord stroboscopique) */}
       <div
         className="absolute rounded-full"
@@ -434,6 +446,8 @@ export default function Turntable({ color = [34, 229, 132], className = '' }) {
         }}
       />
 
+      </>
+      )}
       {/* Disque : changement animé entre deux morceaux */}
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
@@ -476,6 +490,17 @@ export default function Turntable({ color = [34, 229, 132], className = '' }) {
 
       {/* Axe */}
       <div className="absolute rounded-full" style={{ ...box(C.x, C.y, 1), background: 'radial-gradient(circle at 35% 35%, #f2f2f2, #8a8a8a 60%, #3a3a3a)', boxShadow: '0 1px 2px rgb(0 0 0 / .6)' }} />
+
+      {bare && current && (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={motorOn ? 'Pause' : 'Lecture'}
+          data-cursor={motorOn ? 'Pause' : 'Play'}
+          className="absolute rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[.985] transition-transform"
+          style={box(C.x, C.y, R_REC)}
+        />
+      )}
 
       {/* Bras */}
       <svg viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
@@ -609,6 +634,8 @@ export default function Turntable({ color = [34, 229, 132], className = '' }) {
         </div>
       )}
 
+      {!bare && (
+      <>
       <DeckControls light={lightPlinth} />
 
       {/* Marche / arrêt : interrupteur à tige (bat-handle) */}
@@ -705,6 +732,8 @@ export default function Turntable({ color = [34, 229, 132], className = '' }) {
           </button>
         ))}
       </div>
+      </>
+      )}
     </div>
     </div>
   );

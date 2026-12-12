@@ -304,7 +304,7 @@ function Spotlight({ charts }) {
           <button
             onClick={play}
             data-cursor={live ? (isPlaying ? 'Pause' : 'Play') : 'Play'}
-            className="flex h-12 items-center gap-2 rounded-full bg-accent px-6 font-bold text-accent-ink shadow-[0_10px_30px_-8px_var(--accent)] transition hover:scale-[1.03] active:scale-95"
+            className="flex h-12 items-center gap-2 whitespace-nowrap rounded-full bg-accent px-5 md:px-6 font-bold text-accent-ink shadow-[0_10px_30px_-8px_var(--accent)] transition hover:scale-[1.03] active:scale-95"
           >
             {live && isPlaying ? <Pause className="h-5 w-5 fill-current" /> : <Play className="h-5 w-5 fill-current" />}
             {live ? (isPlaying ? 'Pause' : 'Reprendre') : 'Écouter le top'}

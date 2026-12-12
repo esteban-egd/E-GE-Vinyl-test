@@ -21,7 +21,7 @@ export default function MiniPlayer() {
     <motion.div
       initial={{ y: 30, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      className="glass-strong pointer-events-auto relative mx-auto flex h-[68px] w-full max-w-[1100px] items-center gap-3 overflow-hidden rounded-[24px] pl-2 pr-3 md:h-[76px] md:gap-5 md:pr-4"
+      className="glass-strong pointer-events-auto relative mx-auto flex h-[60px] w-full max-w-[1100px] items-center gap-3 overflow-hidden rounded-[22px] pl-1.5 pr-2.5 md:h-[76px] md:rounded-[24px] md:pl-2 md:pr-3 md:gap-5 md:pr-4"
     >
       {/* progression fine (mobile) */}
       <div className="absolute inset-x-5 bottom-0 h-[2px] rounded-full bg-[var(--line)] md:hidden">

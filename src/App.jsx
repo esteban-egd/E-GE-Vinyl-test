@@ -85,6 +85,7 @@ function Shell() {
 
   useEffect(() => {
     mainRef.current?.scrollTo(0, 0);
+    window.scrollTo(0, 0); // mobile : c'est la page entière qui défile
   }, [loc.pathname]);
 
   // Raccourcis clavier
@@ -102,14 +103,17 @@ function Shell() {
   }, [toggle, next, prev, seek, navigate]);
 
   return (
-    <div className="relative flex h-dvh overflow-hidden">
+    // Mobile : la page entière défile (Safari peut alors réduire ses barres et le contenu passe
+    // dessous, sous l'encoche et la barre d'accueil). Ordinateur : zone de défilement interne.
+    <div className="relative flex min-h-dvh md:h-dvh md:overflow-hidden">
       <div className="ambient" />
+      <div aria-hidden className="status-veil md:hidden" />
       <PointerHalo />
       <GlassSidebar />
       <div className="relative z-10 min-w-0 flex-1">
-      <main ref={mainRef} className="scroll-area h-full overflow-y-auto overflow-x-hidden">
-        <div className={`mx-auto w-full max-w-[1500px] px-4 pt-safe md:px-8 ${current && !onNow ? 'pb-44 md:pb-32' : 'pb-28 md:pb-10'}`}>
-          <div className="pt-4 md:pt-8">
+      <main ref={mainRef} className="scroll-area overflow-x-clip md:h-full md:overflow-y-auto md:overflow-x-hidden">
+        <div className={`mx-auto w-full max-w-[1500px] px-4 pt-safe md:px-8 ${current && !onNow ? 'pb-40 md:pb-32' : 'pb-24 md:pb-10'}`}>
+          <div className="pt-3 md:pt-8">
             <Suspense fallback={<div className="skeleton h-40 rounded-3xl" />}>
               <motion.div key={loc.pathname} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}>
               <Routes location={loc}>
@@ -145,7 +149,7 @@ function Shell() {
       )}
 
       {/* Couche flottante bas d'écran : mini-lecteur + dock mobile */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-50 flex flex-col gap-2 px-3 pb-[max(12px,env(safe-area-inset-bottom))] md:px-8 md:pb-4">
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex flex-col items-center gap-2 px-3 pb-[max(8px,env(safe-area-inset-bottom))] md:absolute md:items-stretch md:px-8 md:pb-4">
         {!onNow && <MiniPlayer />}
         <MobileDock />
       </div>
