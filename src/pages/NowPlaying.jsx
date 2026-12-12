@@ -52,8 +52,14 @@ export default function NowPlaying() {
   if (!current)
     return (
       <div className="mx-auto grid min-h-[70dvh] max-w-5xl items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
-        <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="mx-auto w-full max-w-[min(520px,calc(100svh-24rem))]">
-          <Turntable bare={phone} />
+        <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className={phone ? 'phone-deck -mx-4' : 'mx-auto w-full max-w-[520px]'}>
+          {phone ? (
+            <div className="phone-deck-inner">
+              <Turntable bare />
+            </div>
+          ) : (
+            <Turntable />
+          )}
         </motion.div>
         <Empty
           icon={Disc3}
@@ -91,9 +97,19 @@ export default function NowPlaying() {
             animate={isPlaying ? { opacity: [0.35, 0.55, 0.35], scale: [0.95, 1.03, 0.95] } : { opacity: 0.18, scale: 0.92 }}
             transition={isPlaying ? { duration: 3.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 1.2 }}
           />
-          <div className="mx-auto w-full max-w-[min(88vw,calc(100svh-27rem))] md:max-w-[min(640px,78dvh)]">
-            <Turntable color={color} bare={phone} />
-          </div>
+          {phone ? (
+            // téléphone : disque + bras en grand, bord à bord. La platine reste carrée (repère 0–100),
+            // on rogne juste le vide au-dessus et en dessous.
+            <div className="phone-deck -mx-4">
+              <div className="phone-deck-inner">
+                <Turntable color={color} bare />
+              </div>
+            </div>
+          ) : (
+            <div className="mx-auto w-full md:max-w-[min(640px,78dvh)]">
+              <Turntable color={color} />
+            </div>
+          )}
         </div>
 
         {/* Infos + commandes + panneaux */}

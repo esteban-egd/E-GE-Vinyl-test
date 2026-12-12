@@ -358,7 +358,7 @@ export default function Turntable({ color = [34, 229, 132], className = '', bare
       />
       </>
       )}
-    <div ref={rootRef} className="absolute inset-0" style={{ transform: bare ? 'translateX(4%)' : `rotateX(${TILT}deg)`, transformOrigin: '50% 100%' }}>
+    <div ref={rootRef} className="absolute inset-0" style={{ transform: bare ? 'translateX(2%)' : `rotateX(${TILT}deg)`, transformOrigin: '50% 100%' }}>
       {!bare && (
       <>
       {/* Socle */}
